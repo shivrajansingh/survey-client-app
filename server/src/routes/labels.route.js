@@ -1,0 +1,10 @@
+const { body } = require('express-validator');
+const buildCrudRouter = require('./crudRouter');
+const crudControllers = require('../controllers/crudControllers');
+
+const nameRule = body('name').trim().notEmpty().withMessage('name must be specified.');
+
+module.exports = (ctx) => buildCrudRouter({
+  controller: crudControllers.labels(ctx),
+  validators: { create: [nameRule], update: [nameRule] },
+});

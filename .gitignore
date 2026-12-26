@@ -35,3 +35,9 @@ Thumbs.db
 *.zip
 *.tar.gz
 *.tmp
+
+# Server runtime data (SQLite database, uploaded images)
+/server/data/
+/server/uploads/
+
+.vercel
