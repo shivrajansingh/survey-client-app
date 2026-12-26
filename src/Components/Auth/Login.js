@@ -1,0 +1,155 @@
+import React, { useState, useEffect } from "react";
+import { Field, formValueSelector, reduxForm } from "redux-form";
+import { connect } from "react-redux";
+import PropTypes from "prop-types";
+import { Link, useHistory, useParams } from "react-router-dom";
+import { Alert } from "react-bootstrap";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
+import { authLogin } from "./auth.actions";
+// import "./Login.scss";
+import { Assets } from 'enums';
+import { LoadingSpinner } from "../../Layout/LoadingSpinner";
+import "./Login.css";
+import { ForgetPasswordEmail } from "./ForgetPasswordEmailForm";
+import { Show } from "../../Layout";
+import { isDemoMode } from "../../Utils/urls";
+import 'bootstrap/dist/css/bootstrap.min.css';
+
+
+function Login(props) {
+  const [state, setState] = useState({ isVisible: false });
+  const [username, setUsername] = useState({ username: null });
+  const [password, setPassword] = useState({ password: null });
+  const [isPasswordReset, setResetPassword] = useState(false);
+  const [referralId, setReferralId] = useState('');
+  const history = useHistory();
+  const { invalid, pristine, submitting } = props;
+
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    const referralIdMatch = hash.match(/referralId=([^&]*)/);
+    const referralId = referralIdMatch ? referralIdMatch[1] : null;
+    setReferralId(referralId)
+  }, []);
+
+  const onSubmit = () =>
+    props.authLogin(
+      username.username,
+      password.password,
+      'password',
+      history
+    );
+
+  const handleClick = () => {
+    if (referralId) {
+      const queryParams = {
+        referralId: referralId,
+      };
+      const queryString = Object.keys(queryParams)
+        .map(key => `${key}=${encodeURIComponent(queryParams[key])}`)
+        .join('&');
+      const loginUrl = `/auth/signup?${queryString}`;
+      history.push(loginUrl)
+    } else {
+      history.push('/auth/signup')
+    }
+  };
+
+  return (
+    <>
+      <section className="formSec">
+        <div className="container">
+          <div className="row marginTop">
+            <div className="col-md-6">
+              <div className="logoDiv">
+                <img src={Assets.Logo} style={{width:'100%'}} className="img-fluid mobileNone" alt />
+                <p className="text-center" style={{ display: 'block', fontSize: 18, color: '#fff' }}>Sign in or create an account</p>
+              </div>
+            </div>
+            <div className="col-md-5">
+              <div>
+                <div className="formdesign">
+                  <i className="fa fa-info-circle" aria-hidden="true" /> For your protection, please verify your identity.
+                </div>
+              </div>
+              <div className="formdesign2">
+                <img src={Assets.Logo2} style={{width:'100%'}} className="img-fluid desktopNone" alt />
+                <h2>Sign in</h2>
+                <p>New user? <Link to="#" onClick={handleClick}>Create an account</Link></p>
+                <Show when={isDemoMode}>
+                  <Alert variant="info" className="mt-3 mb-0">
+                    <strong>Demo mode</strong>
+                    <div>Admin: <code>admin@example.com</code></div>
+                    <div>Panelist: <code>panelist@example.com</code></div>
+                    <div>Any password works. Sample data is loaded locally.</div>
+                  </Alert>
+                </Show>
+                <Show when={!!props.authError}>
+                  <Alert variant="danger" className="mt-3">{props.authError}</Alert>
+                </Show>
+                <form onSubmit={props.handleSubmit(onSubmit)}>
+                  <div className="mb-3 mt-3">
+                    <label htmlFor="email">Email address</label>
+                    <input type="email" className="form-control" name="email" onChange={(e) => setUsername({ username: e.target.value })} required />
+                  </div>
+                  <div className="mb-3">
+                    <label htmlFor="pwd">Password</label>
+                    <input type="password" className="form-control" name="pswd" onChange={(e) => setPassword({ password: e.target.value })} required />
+                  </div>
+                  <p>
+                  <Show when={true}>
+                  <a className='frgt_pass' onClick={(e)=>setResetPassword(true)}>
+                    Forgot Password?
+                  </a>
+                </Show>
+                <LoadingSpinner show={props.isLoading} />
+                <span className="text-right"><button type="submit" style={{float:'right'}} className="btn btn-primary" disabled={submitting || invalid}>Login</button></span>
+                  </p>
+                </form>
+                
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <ForgetPasswordEmail
+            show={isPasswordReset}
+            onHide={() => setResetPassword(false)}
+            onClose={() => setResetPassword(false)}
+        />
+    </>
+
+  );
+}
+
+Login.propTypes = {
+  authLogin: PropTypes.func.isRequired,
+  isLoading: PropTypes.bool.isRequired,
+  handleSubmit: PropTypes.func.isRequired,
+  authError: PropTypes.string,
+  pristine: PropTypes.bool.isRequired,
+  submitting: PropTypes.bool.isRequired,
+  invalid: PropTypes.bool.isRequired,
+};
+
+const LoginWithRedux = reduxForm({ form: "loginForm" })(Login);
+
+const selector = formValueSelector("loginForm");
+
+const mapStateToProps = (state) => {
+  const username = selector(state, "username") || false;
+  return {
+    isAuth: state.adminUser.adminUser.isAuthenticated,
+    token: state.adminUser.adminUser.token,
+    state: state,
+    isLoading: state.adminUser.adminUser.loading,
+    authError: state.adminUser.adminUser.error,
+    username,
+  };
+};
+
+const LoginWithState = connect(mapStateToProps, { authLogin })(LoginWithRedux);
+
+export { Login, LoginWithState };
